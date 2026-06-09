@@ -85,15 +85,23 @@ const IDENTITIES = [
   { name: "Pangolin", emoji: "🐾", hints: "You're covered in scales, curl into a ball, and are the world's most trafficked mammal." },
 ];
 
-function getDailyIdentity(): (typeof IDENTITIES)[number] {
-  const today = new Date();
-  const seed = today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate();
-  return IDENTITIES[seed % IDENTITIES.length];
-}
-
 function getTodayKey(): string {
   const today = new Date();
   return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+}
+
+function getDailyIdentity(): (typeof IDENTITIES)[number] {
+  const todayKey = getTodayKey();
+  
+  // Simple hash function of todayKey to get a pseudo-random index
+  let hash = 0;
+  for (let i = 0; i < todayKey.length; i++) {
+    hash = (hash << 5) - hash + todayKey.charCodeAt(i);
+    hash |= 0; // Convert to 32bit integer
+  }
+  
+  const index = Math.abs(hash) % IDENTITIES.length;
+  return IDENTITIES[index];
 }
 
 // ──────────────────────────────────────────────
@@ -107,7 +115,7 @@ interface ChatMessage {
 interface LeaderboardEntry {
   name: string;
   score: number;
-  identity: string;
+  identity?: string;
   date: string;
 }
 
@@ -171,6 +179,7 @@ export default function Home() {
 
   // Load saved state
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchLeaderboard();
 
     // Load today's game state from localStorage
@@ -418,7 +427,7 @@ ANTI-CHEAT RULES (VERY IMPORTANT):
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div className="leaderboard-name">{entry.name}</div>
                       <div className="leaderboard-identity">
-                        guessed {entry.identity} · {entry.date}
+                        Solved on {entry.date}
                       </div>
                     </div>
                     <span className="leaderboard-score">{entry.score}</span>

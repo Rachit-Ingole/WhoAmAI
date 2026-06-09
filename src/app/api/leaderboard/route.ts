@@ -12,7 +12,7 @@ const MAX_ENTRIES = 50;
 export interface LeaderboardEntry {
   name: string;
   score: number;
-  identity: string;
+  identity?: string;
   date: string;
 }
 
@@ -22,8 +22,13 @@ export async function GET() {
     const raw = await redis.lrange(LEADERBOARD_KEY, 0, MAX_ENTRIES - 1);
 
     const entries: LeaderboardEntry[] = raw.map((item) => {
-      if (typeof item === "string") return JSON.parse(item);
-      return item as LeaderboardEntry;
+      const parsed = typeof item === "string" ? JSON.parse(item) : (item as LeaderboardEntry);
+      // Omit identity from the response to prevent spoiling the game
+      return {
+        name: parsed.name,
+        score: parsed.score,
+        date: parsed.date,
+      };
     });
 
     return NextResponse.json({ entries });
