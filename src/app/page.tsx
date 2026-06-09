@@ -160,16 +160,20 @@ export default function Home() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Fetch leaderboard from server
+  const fetchLeaderboard = useCallback(async () => {
+    try {
+      const res = await fetch("/api/leaderboard");
+      const data = await res.json();
+      if (data.entries) setLeaderboard(data.entries);
+    } catch { /* silently fail */ }
+  }, []);
+
   // Load saved state
   useEffect(() => {
-    const savedLb = localStorage.getItem("whoamai_leaderboard");
-    if (savedLb) {
-      try {
-        setLeaderboard(JSON.parse(savedLb));
-      } catch { /* ignore */ }
-    }
+    fetchLeaderboard();
 
-    // Load today's game state
+    // Load today's game state from localStorage
     const savedGame = localStorage.getItem(`whoamai_game_${todayKey}`);
     if (savedGame) {
       try {
@@ -184,7 +188,7 @@ export default function Home() {
 
     const savedName = localStorage.getItem("whoamai_player_name") || "";
     setPlayerName(savedName);
-  }, [todayKey]);
+  }, [todayKey, fetchLeaderboard]);
 
   // Save game state
   const saveGameState = useCallback(
@@ -293,31 +297,36 @@ ANTI-CHEAT RULES (VERY IMPORTANT):
     }
   };
 
-  // Submit score to leaderboard
-  const submitScore = () => {
+  // Submit score to leaderboard (server)
+  const submitScore = async () => {
     const name = playerName.trim();
     if (!name || !gameWon || scoreSubmitted) return;
 
     localStorage.setItem("whoamai_player_name", name);
 
-    const entry: LeaderboardEntry = {
-      name,
-      score: guessCount,
-      identity: identity.name,
-      date: todayKey,
-    };
+    try {
+      const res = await fetch("/api/leaderboard", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          score: guessCount,
+          identity: identity.name,
+          date: todayKey,
+        }),
+      });
 
-    const newLb = [...leaderboard, entry].sort((a, b) => a.score - b.score).slice(0, 20);
-    setLeaderboard(newLb);
-    localStorage.setItem("whoamai_leaderboard", JSON.stringify(newLb));
-    setScoreSubmitted(true);
-    saveGameState(messages, geminiHistory, guessCount, true, true);
-  };
+      if (!res.ok) throw new Error("Failed to save");
 
-  // Clear leaderboard
-  const clearLeaderboard = () => {
-    setLeaderboard([]);
-    localStorage.removeItem("whoamai_leaderboard");
+      setScoreSubmitted(true);
+      saveGameState(messages, geminiHistory, guessCount, true, true);
+      // Refresh leaderboard to show updated rankings
+      await fetchLeaderboard();
+    } catch {
+      // Fallback: still mark as submitted so user isn't stuck
+      setScoreSubmitted(true);
+      saveGameState(messages, geminiHistory, guessCount, true, true);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -397,11 +406,6 @@ ANTI-CHEAT RULES (VERY IMPORTANT):
         <div className="card" style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
           <div className="card-header card-header-purple">
             <span>🏆</span> Leaderboard
-            {leaderboard.length > 0 && (
-              <button className="clear-btn" onClick={clearLeaderboard}>
-                clear
-              </button>
-            )}
           </div>
           <div className="card-body" style={{ flex: 1, overflowY: "auto" }}>
             {leaderboard.length === 0 ? (

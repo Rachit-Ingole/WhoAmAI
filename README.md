@@ -24,7 +24,7 @@ WhoAmAI is a daily guessing game powered by Google's Gemini AI. Each day, the AI
 - 🗓️ **New identity every day** — 30+ animals in rotation
 - 💬 **Natural conversation** — ask anything, get playful hints
 - 📊 **Score tracking** — fewer messages = better score
-- 🏆 **Local leaderboard** — compete with yourself and friends
+- 🏆 **Shared leaderboard** — powered by Upstash Redis, everyone sees the same rankings
 - 🎨 **Neobrutalist UI** — bold, 3D, and satisfying to interact with
 
 ## 🖼️ Preview
@@ -62,9 +62,10 @@ cd whoamai
 # Install dependencies
 npm install
 
-# Set up your API key
+# Set up your env
 cp .env.example .env.local
-# Edit .env.local and paste your Gemini API key
+# Paste your Gemini API key (free from https://aistudio.google.com/apikey)
+# Paste your Upstash Redis URL + token (free from https://console.upstash.com)
 
 # Start dev server
 npm run dev
@@ -87,7 +88,7 @@ Open [http://localhost:3000](http://localhost:3000) and start guessing!
 | Framework | Next.js 16 (App Router) |
 | AI Model | Gemini 3.1 Flash Lite |
 | Styling | Vanilla CSS (Neobrutalist) |
-| Storage | localStorage (zero backend) |
+| Storage | Upstash Redis (leaderboard) + localStorage (game state) |
 | Fonts | Space Grotesk + Space Mono |
 
 ## <a id="deploy"></a>☁️ Deploy
@@ -98,7 +99,7 @@ Open [http://localhost:3000](http://localhost:3000) and start guessing!
 
 1. Push to GitHub
 2. Import in Vercel
-3. Add environment variable: `GEMINI_API_KEY`
+3. Add environment variables: `GEMINI_API_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`
 4. Deploy — done!
 
 ### Any Node.js Host
@@ -108,7 +109,7 @@ npm run build
 npm start
 ```
 
-Set `GEMINI_API_KEY` as an environment variable on your host.
+Set `GEMINI_API_KEY`, `UPSTASH_REDIS_REST_URL`, and `UPSTASH_REDIS_REST_TOKEN` as environment variables on your host.
 
 ## 📁 Project Structure
 
@@ -117,8 +118,10 @@ whoamai/
 ├── src/
 │   └── app/
 │       ├── api/
-│       │   └── chat/
-│       │       └── route.ts    # Server-side Gemini proxy
+│       │   ├── chat/
+│       │   │   └── route.ts    # Server-side Gemini proxy
+│       │   └── leaderboard/
+│       │       └── route.ts    # Upstash Redis leaderboard API
 │       ├── globals.css         # Neobrutalist design system
 │       ├── layout.tsx          # Root layout + metadata
 │       └── page.tsx            # Game UI + all client logic
