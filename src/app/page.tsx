@@ -164,6 +164,7 @@ export default function Home() {
   const [scoreSubmitted, setScoreSubmitted] = useState(false);
   const [playerName, setPlayerName] = useState("");
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [mobileTab, setMobileTab] = useState<"chat" | "sidebar">("chat");
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -347,8 +348,24 @@ ANTI-CHEAT RULES (VERY IMPORTANT):
 
   return (
     <div className="app-container">
+      {/* ═══════════ Mobile Tab Bar ═══════════ */}
+      <div className="mobile-tab-bar">
+        <button
+          className={`mobile-tab ${mobileTab === "chat" ? "mobile-tab-active" : ""}`}
+          onClick={() => setMobileTab("chat")}
+        >
+          💬 Chat
+        </button>
+        <button
+          className={`mobile-tab ${mobileTab === "sidebar" ? "mobile-tab-active" : ""}`}
+          onClick={() => setMobileTab("sidebar")}
+        >
+          📊 Info
+        </button>
+      </div>
+
       {/* ═══════════ LEFT: Sidebar ═══════════ */}
-      <div className="sidebar-panel">
+      <div className={`sidebar-panel ${mobileTab === "sidebar" ? "mobile-visible" : "mobile-hidden"}`}>
         {/* Logo / Title */}
         <div className="card">
           <div className="card-header card-header-accent">
@@ -440,8 +457,7 @@ ANTI-CHEAT RULES (VERY IMPORTANT):
       </div>
 
       {/* ═══════════ RIGHT: Chat ═══════════ */}
-      <div className="chat-panel">
-        <div className="stripe-accent" />
+      <div className={`chat-panel ${mobileTab === "chat" ? "mobile-visible" : "mobile-hidden"}`}>
         <div className="chat-header">
           <h1>💬 Chat</h1>
           <span className="day-badge">Day {getTodayKey()}</span>
